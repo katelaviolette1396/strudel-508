@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: transparent;
+  font-family: 'SF Mono', Monaco, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c9d1d9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  gap: 20px;
+  transition: all 1.5s ease;
+}
+body.ended {
+  gap: 0;
+}
+#glassContainer {
+  background: rgba(128, 128, 128, 0.25);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  width: 100%;
+  max-width: 800px;
+  height: 400px;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  transition: opacity 1.5s ease, transform 1.5s ease, width 1.5s ease;
+}
+body.ended #glassContainer {
+  opacity: 0;
+  transform: translateX(-100px);
+  width: 0;
+  pointer-events: none;
+}
+#flowerPanel {
+  background: #000;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  width: 380px;
+  height: 480px;
+  flex-shrink: 0;
+  overflow: visible;
+  position: relative;
+  transition: all 1.5s ease, transform 2s ease;
+  display: flex;
+  flex-direction: column;
+}
+body.ended #flowerPanel {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  width: 500px;
+  height: 600px;
+  transform: scale(1.3);
+}
+#flowerSVG {
+  width: 100%;
+  height: 260px;
+  display: block;
+  flex-shrink: 0;
+  transition: height 1.5s ease;
+}
+body.ended #flowerSVG {
+  height: 100%;
+}
+#aiThinkingPanel {
+  flex: 1;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.95) 15%);
+  padding: 10px 14px;
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 9px;
+  color: rgba(200, 200, 255, 0.8);
+  overflow: hidden;
+  position: relative;
+  border-radius: 0 0 24px 24px;
+  transition: opacity 1.5s ease, height 1.5s ease;
+}
+body.ended #aiThinkingPanel {
+  opacity: 0;
+  height: 0;
+  padding: 0;
+}
+#aiThinkingContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ai-section-title {
+  font-size: 7px;
+  color: rgba(100, 200, 255, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-top: 5px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid rgba(100, 200, 255, 0.15);
+  padding-bottom: 2px;
+}
+.ai-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.95;
+  min-height: 14px;
+}
+.ai-label {
+  color: rgba(100, 180, 255, 0.7);
+  min-width: 50px;
+  font-size: 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.ai-value {
+  color: rgba(220, 180, 255, 0.95);
+  font-size: 9px;
+  font-family: 'SF Mono', monospace;
+}
+.ai-bar {
+  height: 3px;
+  background: rgba(100, 100, 150, 0.3);
+  border-radius: 2px;
+  flex: 1;
+  max-width: 60px;
+  overflow: hidden;
+}
+.ai-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(100, 150, 255, 0.6), rgba(200, 100, 255, 0.8));
+  border-radius: 2px;
+  transition: width 0.15s ease;
+}
+.ai-vector {
+  font-family: 'SF Mono', monospace;
+  font-size: 8px;
+  color: rgba(180, 140, 255, 0.85);
+  letter-spacing: -0.3px;
+}
+.ai-math {
+  font-family: 'Times New Roman', serif;
+  font-size: 9px;
+  color: rgba(255, 200, 150, 0.9);
+  font-style: italic;
+}
+.ai-hash {
+  font-family: 'SF Mono', monospace;
+  font-size: 7px;
+  color: rgba(100, 255, 200, 0.7);
+  letter-spacing: 0.5px;
+}
+.ai-gradient-text {
+  background: linear-gradient(90deg, #64b5f6, #ce93d8, #ffb74d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 500;
+}
+.ai-thinking-line {
+  font-size: 7px;
+  color: rgba(150, 200, 255, 0.5);
+  font-style: italic;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fingerprint-viz {
+  display: flex;
+  gap: 1px;
+  height: 12px;
+  align-items: flex-end;
+  margin: 2px 0;
+}
+.fingerprint-bar {
+  width: 3px;
+  background: linear-gradient(180deg, rgba(100, 200, 255, 0.8), rgba(200, 100, 255, 0.6));
+  border-radius: 1px;
+  transition: height 0.1s ease;
+}
+
+#header { display: none; }
+#codeContainer {
+  height: calc(100% - 120px);
+  overflow: hidden;
+  padding: 4px 0;
+  padding-top: 80px;
+}
+#codeInner {
+  transition: transform 0.1s ease-out;
+}
+.line { display: flex; min-height: 18px; padding: 0 12px; }
+.ln { color: #58a6ff; min-width: 24px; text-align: right; padding-right: 12px; user-select: none; font-size: 12px; }
+.cd { color: #7dd3fc; white-space: pre; font-size: 13px; display: inline; }
+.cd.flash { background: rgba(125,211,252,0.4); }
+.cmt { color: #8b949e !important; }
+.hl {
+  border: 1px solid #58a6ff;
+  background: rgba(56,139,253,0.15);
+  padding: 0 2px;
+  margin: 0 1px;
+  display: inline;
+}
+.hl.off {
+  border-color: transparent;
+  background: transparent;
+}
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: #58a6ff;
+  vertical-align: middle;
+  animation: cursorBlink 0.53s step-end infinite;
+  margin-left: 1px;
+}
+@keyframes cursorBlink { 0%,50%{opacity:1} 51%,100%{opacity:0} }
+.slider {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 4px;
+}
+.slider-track {
+  width: 55px; height: 4px;
+  background: #30363d;
+  border-radius: 2px;
+  position: relative;
+}
+.slider-fill {
+  position: absolute;
+  left: 0; top: 0; height: 100%;
+  background: linear-gradient(90deg, #1f6feb, #58a6ff);
+  border-radius: 2px;
+}
+.slider-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px; height: 10px;
+  background: #58a6ff;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.mini-pc-wrap {
+  position: relative;
+  margin: 2px 0 2px 36px;
+  width: 300px;
+  height: 24px;
+}
+.mini-pc {
+  display: grid;
+  grid-template-columns: repeat(44, 6px);
+  grid-template-rows: repeat(2, 10px);
+  gap: 1px;
+  width: 300px;
+  height: 24px;
+}
+.mini-pc .c { background: #3d444d; }
+.mini-pc .c.on { background: #7dd3fc; }
+.mini-pc-playhead {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: #000;
+}
+.bar-pc {
+  display: flex;
+  align-items: flex-end;
+  height: 16px;
+  gap: 1px;
+  margin: 2px 0 2px 36px;
+}
+.bar-pc .b { width: 4px; background: #7dd3fc; }
+#bigPC {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 90px;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  padding: 6px 0;
+  gap: 2px;
+  border-radius: 0 0 24px 24px;
+  overflow: hidden;
+}
+#bigPC .bar {
+  background: #7dd3fc;
+  flex-shrink: 0;
+  transition: width 0.1s ease;
+}
+#bigPC #playhead {
+  position: absolute;
+  width: 2px;
+  height: 100%;
+  background: #000;
+  top: 0;
+}
+</style>
+</head>
+<body>
+
+<div id="glassContainer">
+<div id="header">
+  <div class="icon"></div>
+  <span>strudel</span>
+  <span class="repl">REPL</span>
+</div>
+<div id="codeContainer"><div id="codeInner"></div></div>
+<div id="bigPC"><div id="playhead"></div></div>
+</div>
+<div id="flowerPanel">
+  <svg id="flowerSVG" viewBox="0 0 340 400" preserveAspectRatio="xMidYMid meet"></svg>
+  <div id="aiThinkingPanel">
+    <div id="aiThinkingContent"></div>
+  </div>
+</div>
+<audio id="audio"></audio>
+
+<script>
+// ============================================
+// STRUDEL CODE DISPLAY + AUDIO (from original)
+// ============================================
+
+var code = [
+  '// strudel interactive',
+  '',
+  'note("<c3 eb3 g3 bb3>/2")',
+  '  .s("piano")',
+  '  .room(.4)',
+  '',
+  '// mood slider',
+  '$: slider = <SLIDER>',
+  '',
+  '// synth layers',
+  's("supersaw")',
+  '  .note(scale("c:minor",',
+  '    irand(8))',
+  '  )',
+  '  .lpf(slider * 2000)',
+  '  .room(slider)',
+  ''
+];
+
+var lineElements = [];
+var sliderLineIndex = 7;
+var currentSliderValue = 50;
+var codeInner = document.getElementById('codeInner');
+
+function renderCode() {
+  codeInner.innerHTML = '';
+  lineElements = [];
+  for (var i = 0; i < code.length; i++) {
+    var lineDiv = document.createElement('div');
+    lineDiv.className = 'line';
+    var lnSpan = document.createElement('span');
+    lnSpan.className = 'ln';
+    lnSpan.textContent = i + 1;
+    var cdSpan = document.createElement('span');
+    cdSpan.className = 'cd';
+    if (code[i].indexOf('//') === 0) {
+      cdSpan.classList.add('cmt');
+      cdSpan.textContent = code[i];
+    } else if (i === sliderLineIndex) {
+      cdSpan.innerHTML = '$: slider = ';
+      var sliderWrap = document.createElement('span');
+      sliderWrap.className = 'slider';
+      sliderWrap.id = 'sliderWrap';
+      var track = document.createElement('div');
+      track.className = 'slider-track';
+      track.id = 'sliderTrack';
+      var fill = document.createElement('div');
+      fill.className = 'slider-fill';
+      fill.id = 'sliderFill';
+      fill.style.width = currentSliderValue + '%';
+      var thumb = document.createElement('div');
+      thumb.className = 'slider-thumb';
+      thumb.id = 'sliderThumb';
+      thumb.style.left = currentSliderValue + '%';
+      track.appendChild(fill);
+      track.appendChild(thumb);
+      sliderWrap.appendChild(track);
+      cdSpan.appendChild(sliderWrap);
+      var valSpan = document.createElement('span');
+      valSpan.className = 'hl';
+      valSpan.id = 'sliderVal';
+      valSpan.textContent = (currentSliderValue / 100).toFixed(2);
+      cdSpan.appendChild(valSpan);
+      var cursorSpan = document.createElement('span');
+      cursorSpan.className = 'cursor';
+      cdSpan.appendChild(cursorSpan);
+    } else {
+      cdSpan.textContent = code[i];
+    }
+    lineDiv.appendChild(lnSpan);
+    lineDiv.appendChild(cdSpan);
+    codeInner.appendChild(lineDiv);
+    lineElements.push(lineDiv);
+  }
+  setupSliderInteraction();
+}
+
+function setupSliderInteraction() {
+  var track = document.getElementById('sliderTrack');
+  var thumb = document.getElementById('sliderThumb');
+  var fill = document.getElementById('sliderFill');
+  var valSpan = document.getElementById('sliderVal');
+  if (!track) return;
+  var dragging = false;
+  function updateSlider(e) {
+    var rect = track.getBoundingClientRect();
+    var x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    var pct = Math.max(0, Math.min(100, (x / rect.width) * 100));
+    currentSliderValue = pct;
+    thumb.style.left = pct + '%';
+    fill.style.width = pct + '%';
+    valSpan.textContent = (pct / 100).toFixed(2);
+    if (window.flowerEngine) {
+      window.flowerEngine.update(pct);
+    }
+  }
+  track.addEventListener('mousedown', function(e) { dragging = true; updateSlider(e); });
+  thumb.addEventListener('mousedown', function(e) { dragging = true; e.stopPropagation(); });
+  document.addEventListener('mousemove', function(e) { if (dragging) updateSlider(e); });
+  document.addEventListener('mouseup', function() { dragging = false; });
+  track.addEventListener('touchstart', function(e) { dragging = true; updateSlider(e); e.preventDefault(); });
+  document.addEventListener('touchmove', function(e) { if (dragging) updateSlider(e); });
+  document.addEventListener('touchend', function() { dragging = false; });
+}
+
+renderCode();
+
+// ============================================
+// BIG PIANO + AUDIO (simplified from original)
+// ============================================
+
+var bigPC = document.getElementById('bigPC');
+var playhead = document.getElementById('playhead');
+var barCount = 64;
+var bars = [];
+for (var i = 0; i < barCount; i++) {
+  var bar = document.createElement('div');
+  bar.className = 'bar';
+  bar.style.height = '100%';
+  bar.style.width = '8px';
+  bar.style.opacity = 0.3 + Math.random() * 0.5;
+  bigPC.insertBefore(bar, playhead);
+  bars.push(bar);
+}
+
+var audioCtx, masterGain, running = false;
+var notes = [48, 51, 55, 58, 60, 63, 67, 70];
+var activeOscs = [];
+
+function startAudio() {
+  if (running) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.15;
+  masterGain.connect(audioCtx.destination);
+  running = true;
+  scheduleNotes();
+}
+
+function scheduleNotes() {
+  if (!running) return;
+  var note = notes[Math.floor(Math.random() * notes.length)];
+  var freq = 440 * Math.pow(2, (note - 69) / 12);
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  gain.gain.exponentialDecayTo && gain.gain.exponentialDecayTo(0.01, audioCtx.currentTime + 0.5);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.5);
+  setTimeout(scheduleNotes, 200 + Math.random() * 300);
+}
+
+function render(t) {
+  var phase = (t % 4000) / 4000;
+  playhead.style.left = (phase * 100) + '%';
+  for (var i = 0; i < bars.length; i++) {
+    var h = 20 + Math.sin(t / 200 + i * 0.3) * 30 + Math.random() * 10;
+    bars[i].style.height = h + '%';
+  }
+  requestAnimationFrame(render);
+}
+
+// Message listener for external control
+window.addEventListener('message', function(event) {
+  if (event.data && event.data.type === 'setMoodSlider') {
+    if (!running) startAudio();
+  }
+});
+
+// ============================================
+// GENERATIVE FLOWER ENGINE V8
+// UNIQUE FINGERPRINT-BASED FLOWER GENERATION
+// Every user's sliding pattern creates a unique flower
+// ============================================
+
+(function(){
+var W=340,H=400,CX=170,CY=210;
+var svg,defs;
+var T=0;
+
+var sliderValue=0.5;
+var sliderVelocity=0;
+var lastSliderValue=0.5;
+var lastSliderTime=Date.now();
+
+// INTERACTION FINGERPRINT - captures unique sliding behavior
+var fingerprint = {
+  // Raw gesture data
+  samples: [],           // {v, t, dt, vel, acc} for each sample
+  maxSamples: 500,
+  
+  // Derived metrics (updated in real-time)
+  totalDistance: 0,      // Total distance traveled
+  directionChanges: 0,   // Number of reversals
+  avgVelocity: 0,
+  maxVelocity: 0,
+  avgAcceleration: 0,
+  rhythmVariance: 0,     // Variance in timing between moves
+  dwellZones: new Array(10).fill(0), // Time spent in each 10% zone
+  velocityHistogram: new Array(8).fill(0), // Distribution of speeds
+  hesitationCount: 0,    // Pauses during interaction
+  gestureEntropy: 0,     // Measure of randomness
+  
+  // Computed hash components (32 dimensions)
+  hashVector: new Array(32).fill(0.5),
+  
+  // Timestamps
+  startTime: 0,
+  lastUpdateTime: 0
+};
+
+// Final state flag
+var isFinalState=false;
+var finalStateScale=1;
+var finalBreathPhase=0;
+
+// AI state for display
+var aiState={
+  flowerType:'Initializing...',
+  typeConfidence:0,
+  hashPreview:'',
+  dimensions: [],
+  mappingPhase: 'Collecting gesture data...',
+  entropyBits: 0,
+  uniquenessScore: 0
+};
+
+var flowerTypeNames=['Rose','Tulip','Hibiscus','Passion Flower','Orchid','Lotus'];
+
+// Enhanced genome - ALL parameters derived from fingerprint
+var genome={
+  flowerType:0,
+  petalLayers:3,
+  basePetals:5,
+  petalMult:1.5,
+  symmetry:1,
+  petalLen:0.7,
+  petalWid:0.3,
+  petalCurve:0.3,
+  petalTwist:0,
+  petalFold:0,
+  petalRuffle:0.2,
+  petalTaper:0.5,
+  petalNotch:0,
+  roseSpiral:0.5,
+  roseCup:0.5,
+  tulipCup:0.6,
+  tulipWave:0.3,
+  hibiscusTrumpet:0.5,
+  hibiscusVein:0.7,
+  coronaRings:3,
+  coronaLength:0.5,
+  labelSize:0.5,
+  labelRuffle:0.5,
+  lotusLayers:5,
+  lotusFold:0.4,
+  centerType:0,
+  centerSize:0.15,
+  stamenStyle:0,
+  stamenCount:8,
+  stamenLen:0.4,
+  hue1:180,
+  hue2:200,
+  hue3:60,
+  sat:0.7,
+  lum:0.55,
+  translucency:0.8,
+  glow:0.5,
+  iridescence:0,
+  bloom:0.7
+};
+
+var targetGenome=JSON.parse(JSON.stringify(genome));
+var userHasInteracted = false;
+
+// ============================================
+// FINGERPRINT COLLECTION & HASH COMPUTATION
+// ============================================
+
+function recordSlider(v, isUserAction){
+  if (isUserAction === true) {
+    userHasInteracted = true;
+    if (fingerprint.startTime === 0) {
+      fingerprint.startTime = Date.now();
+    }
+  }
+  
+  var now = Date.now();
+  var val = v / 100;
+  var dt = Math.max(1, now - lastSliderTime);
+  var velocity = (val - lastSliderValue) / (dt / 1000);
+  
+  // Compute acceleration
+  var prevVel = fingerprint.samples.length > 0 ? 
+    fingerprint.samples[fingerprint.samples.length - 1].vel : 0;
+  var acceleration = (velocity - prevVel) / (dt / 1000);
+  
+  // Record sample
+  var sample = {
+    v: val,
+    t: now,
+    dt: dt,
+    vel: velocity,
+    acc: acceleration
+  };
+  fingerprint.samples.push(sample);
+  if (fingerprint.samples.length > fingerprint.maxSamples) {
+    fingerprint.samples.shift();
+  }
+  
+  // Update fingerprint metrics
+  updateFingerprintMetrics(sample, lastSliderValue, velocity);
+  
+  sliderVelocity = velocity;
+  lastSliderValue = sliderValue;
+  sliderValue = val;
+  lastSliderTime = now;
+  
+  if (!running && userHasInteracted) {
+    startAudio();
+  }
+  
+  // Compute hash and genome from fingerprint
+  computeFingerprintHash();
+  computeGenomeFromFingerprint();
+}
+
+function updateFingerprintMetrics(sample, prevVal, velocity) {
+  var fp = fingerprint;
+  var n = fp.samples.length;
+  
+  // Total distance
+  fp.totalDistance += Math.abs(sample.v - prevVal);
+  
+  // Direction changes
+  if (n >= 2) {
+    var prev = fp.samples[n - 2];
+    var prevDir = prev.vel > 0.01 ? 1 : (prev.vel < -0.01 ? -1 : 0);
+    var currDir = velocity > 0.01 ? 1 : (velocity < -0.01 ? -1 : 0);
+    if (prevDir !== 0 && currDir !== 0 && prevDir !== currDir) {
+      fp.directionChanges++;
+    }
+  }
+  
+  // Velocity stats
+  var absVel = Math.abs(velocity);
+  fp.maxVelocity = Math.max(fp.maxVelocity, absVel);
+  
+  // Average velocity (running)
+  var sumVel = 0;
+  for (var i = 0; i < n; i++) sumVel += Math.abs(fp.samples[i].vel);
+  fp.avgVelocity = sumVel / n;
+  
+  // Dwell zones
+  var zone = Math.min(9, Math.floor(sample.v * 10));
+  fp.dwellZones[zone] += sample.dt;
+  
+  // Velocity histogram (8 buckets)
+  var velBucket = Math.min(7, Math.floor(absVel * 2));
+  fp.velocityHistogram[velBucket]++;
+  
+  // Hesitation detection (velocity near zero for extended time)
+  if (absVel < 0.05 && sample.dt > 100) {
+    fp.hesitationCount++;
+  }
+  
+  // Rhythm variance
+  if (n > 10) {
+    var dts = [];
+    for (var j = Math.max(0, n - 50); j < n; j++) {
+      dts.push(fp.samples[j].dt);
+    }
+    var meanDt = dts.reduce((a, b) => a + b, 0) / dts.length;
+    var variance = dts.reduce((a, b) => a + Math.pow(b - meanDt, 2), 0) / dts.length;
+    fp.rhythmVariance = Math.sqrt(variance);
+  }
+}
+
+// Compute a 32-dimensional hash vector from the fingerprint
+function computeFingerprintHash() {
+  var fp = fingerprint;
+  var h = fp.hashVector;
+  var n = fp.samples.length;
+  
+  if (n < 5) return;
+  
+  // Dimension 0-3: Normalized distance metrics
+  h[0] = Math.tanh(fp.totalDistance * 2);
+  h[1] = Math.tanh(fp.directionChanges / 20);
+  h[2] = Math.tanh(fp.avgVelocity);
+  h[3] = Math.tanh(fp.maxVelocity / 5);
+  
+  // Dimension 4-7: Rhythm and timing
+  h[4] = Math.tanh(fp.rhythmVariance / 100);
+  h[5] = Math.tanh(fp.hesitationCount / 10);
+  var interactionDuration = (Date.now() - fp.startTime) / 1000;
+  h[6] = Math.tanh(interactionDuration / 30);
+  h[7] = n > 10 ? Math.tanh(fp.totalDistance / interactionDuration) : 0.5;
+  
+  // Dimension 8-17: Dwell zone distribution (normalized)
+  var maxDwell = Math.max(...fp.dwellZones, 1);
+  for (var i = 0; i < 10; i++) {
+    h[8 + i] = fp.dwellZones[i] / maxDwell;
+  }
+  
+  // Dimension 18-25: Velocity histogram (normalized)
+  var maxVelCount = Math.max(...fp.velocityHistogram, 1);
+  for (var j = 0; j < 8; j++) {
+    h[18 + j] = fp.velocityHistogram[j] / maxVelCount;
+  }
+  
+  // Dimension 26-29: Fourier-like components (detect rhythmic patterns)
+  if (n > 20) {
+    for (var freq = 1; freq <= 4; freq++) {
+      var sinSum = 0, cosSum = 0;
+      for (var k = 0; k < n; k++) {
+        var phase = (k / n) * Math.PI * 2 * freq;
+        sinSum += fp.samples[k].v * Math.sin(phase);
+        cosSum += fp.samples[k].v * Math.cos(phase);
+      }
+      h[25 + freq] = (Math.sqrt(sinSum*sinSum + cosSum*cosSum) / n) * 2;
+    }
+  }
+  
+  // Dimension 30-31: Trajectory shape metrics
+  if (n > 10) {
+    // Start-to-end displacement
+    h[30] = (fp.samples[n-1].v - fp.samples[0].v + 1) / 2;
+    // Centroid of trajectory
+    var centroid = 0;
+    for (var m = 0; m < n; m++) centroid += fp.samples[m].v;
+    h[31] = centroid / n;
+  }
+  
+  // Compute entropy (bits of uniqueness)
+  var entropy = 0;
+  for (var e = 0; e < 32; e++) {
+    var p = Math.max(0.001, Math.min(0.999, h[e]));
+    entropy -= p * Math.log2(p) + (1-p) * Math.log2(1-p);
+  }
+  fp.gestureEntropy = entropy;
+  
+  // Update AI state
+  aiState.entropyBits = Math.round(entropy);
+  aiState.uniquenessScore = Math.min(1, entropy / 32);
+  aiState.hashPreview = hashToHex(h.slice(0, 8));
+}
+
+function hashToHex(arr) {
+  return arr.map(v => Math.floor(v * 255).toString(16).padStart(2, '0')).join('');
+}
+
+// Map fingerprint hash to flower genome
+function computeGenomeFromFingerprint() {
+  var h = fingerprint.hashVector;
+  var n = fingerprint.samples.length;
+  
+  if (n < 3) {
+    aiState.mappingPhase = 'Collecting gesture data...';
+    return;
+  }
+  
+  aiState.mappingPhase = 'Mapping ψ(g) → Φ(flower)';
+  
+  // Flower type from weighted combination of hash dimensions
+  var typeScore = h[0] * 0.3 + h[1] * 0.2 + h[8] * 0.15 + h[18] * 0.15 + h[30] * 0.2;
+  var flowerType = Math.floor(typeScore * 5.99);
+  targetGenome.flowerType = flowerType;
+  
+  // Universal parameters mapped from hash
+  targetGenome.bloom = 0.5 + h[6] * 0.5;
+  targetGenome.glow = 0.2 + h[3] * 0.6;
+  targetGenome.translucency = 0.6 + h[4] * 0.35;
+  
+  // Color from hash - creates unique palette for each user
+  var hueBase = h[8] * 60 + h[9] * 60 + h[10] * 60 + h[11] * 60 + h[12] * 60 + h[13] * 60;
+  targetGenome.hue1 = (hueBase + h[26] * 60) % 360;
+  targetGenome.hue2 = (targetGenome.hue1 + 30 + h[27] * 60) % 360;
+  targetGenome.hue3 = (50 + h[28] * 40) % 360;
+  targetGenome.sat = 0.5 + h[2] * 0.4;
+  targetGenome.lum = 0.4 + h[7] * 0.35;
+  
+  // Petal structure from trajectory features
+  targetGenome.petalLen = 0.6 + h[0] * 0.5;
+  targetGenome.petalWid = 0.3 + h[1] * 0.4;
+  targetGenome.petalCurve = h[26] * 0.6;
+  targetGenome.petalTwist = h[27] * 0.4;
+  targetGenome.petalRuffle = h[4] * 0.4;
+  
+  // Type-specific parameters
+  if (flowerType === 0) { // Rose
+    targetGenome.petalLayers = 3 + Math.floor(h[18] * 4);
+    targetGenome.basePetals = 5;
+    targetGenome.roseSpiral = 0.4 + h[1] * 0.5;
+    targetGenome.roseCup = 0.4 + h[3] * 0.5;
+    targetGenome.centerSize = 0.06 + h[19] * 0.08;
+  } else if (flowerType === 1) { // Tulip
+    targetGenome.petalLayers = 2;
+    targetGenome.basePetals = 6;
+    targetGenome.tulipCup = 0.5 + h[20] * 0.4;
+    targetGenome.tulipWave = 0.1 + h[4] * 0.4;
+    targetGenome.stamenCount = 6;
+  } else if (flowerType === 2) { // Hibiscus
+    targetGenome.petalLayers = 1;
+    targetGenome.basePetals = 5;
+    targetGenome.hibiscusTrumpet = 0.5 + h[21] * 0.4;
+    targetGenome.hibiscusVein = 0.4 + h[2] * 0.5;
+    targetGenome.stamenLen = 0.7 + h[22] * 0.3;
+  } else if (flowerType === 3) { // Passion Flower
+    targetGenome.petalLayers = 2;
+    targetGenome.basePetals = 5;
+    targetGenome.coronaRings = 2 + Math.floor(h[23] * 3);
+    targetGenome.coronaLength = 0.3 + h[24] * 0.5;
+    targetGenome.iridescence = h[25] * 0.4;
+  } else if (flowerType === 4) { // Orchid
+    targetGenome.petalLayers = 2;
+    targetGenome.basePetals = 3;
+    targetGenome.labelSize = 0.5 + h[29] * 0.4;
+    targetGenome.labelRuffle = 0.3 + h[4] * 0.5;
+    targetGenome.petalTwist = 0.1 + h[1] * 0.4;
+  } else { // Lotus
+    targetGenome.lotusLayers = 3 + Math.floor(h[18] * 3);
+    targetGenome.basePetals = 8;
+    targetGenome.lotusFold = 0.2 + h[30] * 0.5;
+    targetGenome.petalTaper = 0.4 + h[31] * 0.4;
+  }
+  
+  // Center features
+  targetGenome.centerSize = 0.08 + h[19] * 0.15;
+  targetGenome.stamenStyle = h[20];
+  targetGenome.stamenCount = 5 + Math.floor(h[21] * 15);
+  targetGenome.stamenLen = 0.3 + h[22] * 0.5;
+  
+  // Update AI display
+  aiState.flowerType = flowerTypeNames[flowerType];
+  aiState.typeConfidence = 0.5 + fingerprint.gestureEntropy / 64;
+  aiState.dimensions = [
+    {name: 'ψ_dist', val: h[0]},
+    {name: 'ψ_dir', val: h[1]},
+    {name: 'ψ_vel', val: h[2]},
+    {name: 'ψ_rhythm', val: h[4]},
+    {name: 'ψ_dwell', val: h[10]},
+    {name: 'ψ_freq₁', val: h[26]}
+  ];
+}
+
+// ============================================
+// AI THINKING PANEL - Impressive Math Display
+// ============================================
+
+function updateAIPanel(){
+  var panel = document.getElementById('aiThinkingContent');
+  if (!panel) return;
+  
+  var fp = fingerprint;
+  var h = fp.hashVector;
+  var ft = Math.round(genome.flowerType);
+  var typeName = flowerTypeNames[ft] || 'Analyzing...';
+  
+  var html = '';
+  
+  // Section 1: Gesture Fingerprint Collection
+  html += '<div class="ai-section-title">◈ Gesture Fingerprint Ψ(t)</div>';
+  html += '<div class="ai-row">';
+  html += '<span class="ai-label">Samples</span>';
+  html += '<span class="ai-value">' + fp.samples.length + '</span>';
+  html += '<span class="ai-label">Entropy</span>';
+  html += '<span class="ai-value">' + aiState.entropyBits + ' bits</span>';
+  html += '</div>';
+  
+  // Fingerprint visualization bars
+  html += '<div class="fingerprint-viz" id="fingerprintViz">';
+  for (var i = 0; i < 16; i++) {
+    var height = Math.round(h[i] * 12);
+    html += '<div class="fingerprint-bar" style="height:' + height + 'px"></div>';
+  }
+  html += '</div>';
+  
+  // Section 2: Hash Vector
+  html += '<div class="ai-section-title">◈ Feature Hash H(Ψ)</div>';
+  html += '<div class="ai-row">';
+  html += '<span class="ai-hash">0x' + aiState.hashPreview + '...</span>';
+  html += '</div>';
+  
+  // Section 3: Mapping Function
+  html += '<div class="ai-section-title">◈ Morphological Mapping</div>';
+  html += '<div class="ai-row">';
+  html += '<span class="ai-math">Φ: ℝ³² → 𝕄<sub>flower</sub></span>';
+  html += '</div>';
+  html += '<div class="ai-row">';
+  html += '<span class="ai-vector">';
+  if (aiState.dimensions.length > 0) {
+    var dimStr = aiState.dimensions.slice(0, 4).map(d => 
+      d.name + ':' + d.val.toFixed(2)
+    ).join(' ');
+    html += '[' + dimStr + ']';
+  }
+  html += '</span>';
+  html += '</div>';
+  
+  // Section 4: Flower Classification
+  html += '<div class="ai-section-title">◈ Species Classification</div>';
+  html += '<div class="ai-row">';
+  html += '<span class="ai-label">Species</span>';
+  html += '<span class="ai-value ai-gradient-text">' + typeName + '</span>';
+  html += '<div class="ai-bar"><div class="ai-bar-fill" style="width:' + (aiState.typeConfidence * 100) + '%"></div></div>';
+  html += '</div>';
+  
+  // Section 5: Genome Parameters
+  html += '<div class="ai-section-title">◈ Genome Vector G(Φ)</div>';
+  html += '<div class="ai-row">';
+  html += '<span class="ai-vector">';
+  html += 'HSL(' + Math.round(genome.hue1) + '°,' + Math.round(genome.sat*100) + '%,' + Math.round(genome.lum*100) + '%) ';
+  html += 'P:' + Math.round(genome.basePetals) + ' L:' + Math.round(genome.petalLayers);
+  html += '</span>';
+  html += '</div>';
+  
+  // Uniqueness score
+  html += '<div class="ai-row" style="margin-top:4px">';
+  html += '<span class="ai-label">Unique</span>';
+  html += '<div class="ai-bar" style="max-width:100px"><div class="ai-bar-fill" style="width:' + (aiState.uniquenessScore * 100) + '%;background:linear-gradient(90deg,#4ade80,#22d3ee,#a78bfa)"></div></div>';
+  html += '<span class="ai-value" style="font-size:7px">' + (aiState.uniquenessScore * 100).toFixed(1) + '%</span>';
+  html += '</div>';
+  
+  // Current operation
+  var thoughts = [
+    'Computing ∂Ψ/∂t trajectory derivatives...',
+    'Applying Gaussian kernel K(x,y) to gesture space...',
+    'Projecting onto botanical manifold M...',
+    'Optimizing petal curvature tensor field...',
+    'Sampling from posterior P(flower|gesture)...',
+    'Evaluating morphological likelihood L(G|Ψ)...',
+    'Computing chromatic embedding C(H)...',
+    'Integrating symmetry constraints S(Φ)...'
+  ];
+  var thought = thoughts[Math.floor(T * 1.5) % thoughts.length];
+  html += '<div class="ai-thinking-line">▸ ' + thought + '</div>';
+  
+  panel.innerHTML = html;
+}
+
+function morphGenome(){
+  var speed = 0.15;
+  for (var k in genome) {
+    if (typeof genome[k] === 'number') {
+      genome[k] += (targetGenome[k] - genome[k]) * speed;
+    }
+  }
+}
+
+// ============================================
+// FLOWER RENDERING (from original, condensed)
+// ============================================
+
+function hsl2rgb(h,s,l){
+  h=((h%360)+360)%360;
+  var c=(1-Math.abs(2*l-1))*s;
+  var x=c*(1-Math.abs((h/60)%2-1));
+  var m=l-c/2;
+  var r,g,b;
+  if(h<60){r=c;g=x;b=0;}
+  else if(h<120){r=x;g=c;b=0;}
+  else if(h<180){r=0;g=c;b=x;}
+  else if(h<240){r=0;g=x;b=c;}
+  else if(h<300){r=x;g=0;b=c;}
+  else{r=c;g=0;b=x;}
+  return[Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];
+}
+function rgb(c){return'rgb('+c[0]+','+c[1]+','+c[2]+')';}
+function rgba(c,a){return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+function el(tag){return document.createElementNS('http://www.w3.org/2000/svg',tag);}
+
+function renderFlower(){
+  T += 0.016;
+  morphGenome();
+  
+  if (isFinalState) {
+    finalStateScale = Math.min(1.2, finalStateScale + 0.01);
+    finalBreathPhase += 0.02;
+  }
+  
+  svg = document.getElementById('flowerSVG');
+  if (!svg) return;
+  svg.innerHTML = '';
+  
+  var c1 = hsl2rgb(genome.hue1, genome.sat, genome.lum);
+  var c2 = hsl2rgb(genome.hue2, genome.sat * 0.8, genome.lum * 0.9);
+  var c3 = hsl2rgb(genome.hue3, genome.sat * 0.6, genome.lum * 1.2);
+  var cDark = hsl2rgb(genome.hue1, genome.sat * 0.6, genome.lum * 0.3);
+  var cLight = hsl2rgb(genome.hue1, genome.sat * 0.4, Math.min(0.95, genome.lum * 1.7));
+  var cGlow = hsl2rgb(genome.hue1, genome.sat * 0.5, genome.lum * 1.4);
+  
+  defs = el('defs');
+  
+  // Petal gradients
+  for (var L = 0; L < 7; L++) {
+    var pg = el('linearGradient');
+    pg.id = 'pGrad' + L;
+    pg.setAttribute('x1', '50%');
+    pg.setAttribute('y1', '100%');
+    pg.setAttribute('x2', '50%');
+    pg.setAttribute('y2', '0%');
+    
+    var lt = L / 6;
+    var layerHue = (genome.hue1 + lt * 25) % 360;
+    var layerC = hsl2rgb(layerHue, genome.sat * (0.85 + lt * 0.15), genome.lum * (0.75 + lt * 0.35));
+    var layerDark = hsl2rgb(layerHue, genome.sat * 0.6, genome.lum * 0.35);
+    
+    var s0 = el('stop'); s0.setAttribute('offset', '0%');
+    s0.setAttribute('stop-color', rgb(layerDark));
+    s0.setAttribute('stop-opacity', (genome.translucency * 0.5).toFixed(2));
+    pg.appendChild(s0);
+    
+    var s1 = el('stop'); s1.setAttribute('offset', '30%');
+    s1.setAttribute('stop-color', rgb(hsl2rgb(layerHue, genome.sat * 0.7, genome.lum * 0.55)));
+    s1.setAttribute('stop-opacity', (genome.translucency * 0.8).toFixed(2));
+    pg.appendChild(s1);
+    
+    var s2 = el('stop'); s2.setAttribute('offset', '70%');
+    s2.setAttribute('stop-color', rgb(layerC));
+    s2.setAttribute('stop-opacity', genome.translucency.toFixed(2));
+    pg.appendChild(s2);
+    
+    var s3 = el('stop'); s3.setAttribute('offset', '100%');
+    s3.setAttribute('stop-color', rgb(cLight));
+    s3.setAttribute('stop-opacity', (genome.translucency * 1.05).toFixed(2));
+    pg.appendChild(s3);
+    
+    defs.appendChild(pg);
+  }
+  
+  // Glow filter
+  var gf = el('filter'); gf.id = 'glow';
+  gf.setAttribute('x', '-100%'); gf.setAttribute('y', '-100%');
+  gf.setAttribute('width', '300%'); gf.setAttribute('height', '300%');
+  var gb = el('feGaussianBlur');
+  gb.setAttribute('stdDeviation', (2 + genome.glow * 5).toFixed(1));
+  gb.setAttribute('result', 'blur'); gf.appendChild(gb);
+  var gm = el('feMerge');
+  var gn1 = el('feMergeNode'); gn1.setAttribute('in', 'blur'); gm.appendChild(gn1);
+  var gn2 = el('feMergeNode'); gn2.setAttribute('in', 'SourceGraphic'); gm.appendChild(gn2);
+  gf.appendChild(gm);
+  defs.appendChild(gf);
+  
+  svg.appendChild(defs);
+  
+  // Flower group
+  var flower = el('g');
+  var rot = Math.sin(T * 0.3) * 2;
+  var cx = CX, cy = CY, scale = 1;
+  
+  if (isFinalState) {
+    cx = 250; cy = 300;
+    scale = finalStateScale;
+    var breathScale = 1 + Math.sin(finalBreathPhase) * 0.03;
+    scale *= breathScale;
+    rot = Math.sin(finalBreathPhase * 0.5) * 3;
+  }
+  
+  flower.setAttribute('transform', 'translate(' + cx + ',' + cy + ') rotate(' + rot.toFixed(1) + ') scale(' + scale.toFixed(3) + ')');
+  
+  var bloom = genome.bloom;
+  var ft = Math.round(genome.flowerType);
+  
+  // Render petals based on flower type
+  if (ft === 0) drawRose(flower, bloom);
+  else if (ft === 1) drawTulip(flower, bloom);
+  else if (ft === 2) drawHibiscus(flower, bloom);
+  else if (ft === 3) drawPassionFlower(flower, bloom);
+  else if (ft === 4) drawOrchid(flower, bloom);
+  else drawLotus(flower, bloom);
+  
+  svg.appendChild(flower);
+  
+  // Ambient particles
+  var pc = Math.round(6 + genome.glow * 10);
+  var particleCX = isFinalState ? 250 : CX;
+  var particleCY = isFinalState ? 300 : CY;
+  var particleRadius = isFinalState ? 120 : 75;
+  
+  for (var i = 0; i < pc; i++) {
+    var pa = (i / pc) * Math.PI * 2 + T * 0.12;
+    var pd = particleRadius + Math.sin(T * 0.6 + i * 0.8) * 30;
+    var ps = (isFinalState ? 1 : 0.6) + Math.sin(T * 1.2 + i) * 0.4;
+    var po = (isFinalState ? 0.18 : 0.12) + Math.sin(T * 1.5 + i * 0.5) * 0.08;
+    
+    var part = el('circle');
+    part.setAttribute('cx', (particleCX + Math.cos(pa) * pd).toFixed(1));
+    part.setAttribute('cy', (particleCY + Math.sin(pa) * pd).toFixed(1));
+    part.setAttribute('r', ps.toFixed(1));
+    part.setAttribute('fill', rgba(cGlow, po));
+    svg.appendChild(part);
+  }
+}
+
+// Simplified flower drawing functions
+function drawRose(g, bloom) {
+  var layers = Math.round(genome.petalLayers);
+  for (var layer = 0; layer < layers; layer++) {
+    var layerT = layer / (layers - 1 || 1);
+    var petalCount = 5 + layer * 2;
+    var layerScale = 1 - layerT * 0.35;
+    var len = genome.petalLen * layerScale * bloom;
+    var wid = genome.petalWid * layerScale;
+    
+    var layerG = el('g');
+    layerG.setAttribute('opacity', (0.7 + layerT * 0.3).toFixed(2));
+    
+    for (var p = 0; p < petalCount; p++) {
+      drawGenericPetal(layerG, layer, p, petalCount, len, wid, genome.roseSpiral, genome.roseCup);
+    }
+    g.appendChild(layerG);
+  }
+  drawCenter(g, 'rose');
+}
+
+function drawTulip(g, bloom) {
+  var layers = Math.round(genome.petalLayers);
+  for (var layer = 0; layer < layers; layer++) {
+    var petalCount = genome.basePetals;
+    var len = genome.petalLen * bloom;
+    var wid = genome.petalWid;
+    
+    var layerG = el('g');
+    for (var p = 0; p < petalCount; p++) {
+      drawGenericPetal(layerG, layer, p, petalCount, len, wid, 0, genome.tulipCup);
+    }
+    g.appendChild(layerG);
+  }
+  drawCenter(g, 'tulip');
+}
+
+function drawHibiscus(g, bloom) {
+  var petalCount = Math.round(genome.basePetals);
+  var len = genome.petalLen * bloom;
+  var wid = genome.petalWid;
+  
+  var layerG = el('g');
+  for (var p = 0; p < petalCount; p++) {
+    drawGenericPetal(layerG, 0, p, petalCount, len * 1.2, wid * 1.3, 0, genome.hibiscusTrumpet);
+  }
+  g.appendChild(layerG);
+  drawCenter(g, 'hibiscus');
+}
+
+function drawPassionFlower(g, bloom) {
+  // Outer petals
+  var layerG1 = el('g');
+  for (var s = 0; s < 5; s++) {
+    drawGenericPetal(layerG1, 0, s, 5, genome.petalLen * bloom * 0.9, genome.petalWid * 0.8, 0, 0.2);
+  }
+  g.appendChild(layerG1);
+  
+  // Inner petals
+  var layerG2 = el('g');
+  for (var p = 0; p < 5; p++) {
+    drawGenericPetal(layerG2, 1, p, 5, genome.petalLen * bloom, genome.petalWid, Math.PI / 5, 0.2);
+  }
+  g.appendChild(layerG2);
+  
+  // Corona
+  drawCorona(g);
+  drawCenter(g, 'passion');
+}
+
+function drawOrchid(g, bloom) {
+  // Sepals
+  var sepalG = el('g');
+  for (var s = 0; s < 3; s++) {
+    drawGenericPetal(sepalG, 0, s, 3, genome.petalLen * bloom, genome.petalWid * 0.6, 0, 0.3);
+  }
+  g.appendChild(sepalG);
+  
+  // Petals
+  var petalG = el('g');
+  for (var p = 0; p < 2; p++) {
+    drawGenericPetal(petalG, 1, p, 2, genome.petalLen * bloom * 0.85, genome.petalWid * 0.9, Math.PI / 3, 0.25);
+  }
+  g.appendChild(petalG);
+  
+  // Labellum
+  drawLabellum(g);
+  drawCenter(g, 'orchid');
+}
+
+function drawLotus(g, bloom) {
+  var layers = Math.round(genome.lotusLayers);
+  for (var layer = 0; layer < layers; layer++) {
+    var layerT = layer / (layers - 1 || 1);
+    var petalCount = genome.basePetals + layer * 2;
+    var layerScale = 1 - layerT * 0.3;
+    var len = genome.petalLen * layerScale * bloom;
+    var wid = genome.petalWid * layerScale;
+    
+    var layerG = el('g');
+    layerG.setAttribute('opacity', (0.65 + layerT * 0.35).toFixed(2));
+    
+    for (var p = 0; p < petalCount; p++) {
+      drawGenericPetal(layerG, layer, p, petalCount, len, wid, 0, genome.lotusFold);
+    }
+    g.appendChild(layerG);
+  }
+  drawCenter(g, 'lotus');
+}
+
+function drawGenericPetal(g, layer, idx, total, len, wid, offset, curve) {
+  var angle = (idx / total) * Math.PI * 2 + offset;
+  var breathe = Math.sin(T * 1.2 + layer * 0.5 + idx * 0.4) * 0.02;
+  angle += Math.sin(T * 0.5 + idx * 0.3) * 0.015;
+  
+  var pg = el('g');
+  pg.setAttribute('transform', 'rotate(' + (angle * 180 / Math.PI) + ')');
+  
+  var pts = [];
+  var segs = 40;
+  for (var i = 0; i <= segs; i++) {
+    var t = i / segs;
+    var side = t <= 0.5 ? -1 : 1;
+    var u = t <= 0.5 ? t * 2 : (1 - (t - 0.5) * 2);
+    
+    var widthProfile = Math.sin(u * Math.PI);
+    widthProfile = Math.pow(widthProfile, 0.7);
+    
+    var ruffle = Math.sin(t * Math.PI * 12 + idx) * genome.petalRuffle * 8 * u;
+    var w = widthProfile * wid * 55 + ruffle;
+    
+    var y = -u * len * (1 + breathe) * 75;
+    var curlBack = curve * u * u * u * 40;
+    y += curlBack;
+    
+    var x = side * w;
+    pts.push({x: x, y: y});
+  }
+  
+  var d = 'M 0 0';
+  for (var j = 0; j < pts.length; j++) {
+    if (j < 3) {
+      d += ' L ' + pts[j].x.toFixed(2) + ' ' + pts[j].y.toFixed(2);
+    } else {
+      var p0 = pts[j-2], p1 = pts[j-1], p2 = pts[j];
+      var cx = (p0.x + p1.x * 4 + p2.x) / 6;
+      var cy = (p0.y + p1.y * 4 + p2.y) / 6;
+      d += ' Q ' + p1.x.toFixed(2) + ' ' + p1.y.toFixed(2) + ' ' + cx.toFixed(2) + ' ' + cy.toFixed(2);
+    }
+  }
+  d += ' Z';
+  
+  var path = el('path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill', 'url(#pGrad' + layer + ')');
+  path.setAttribute('stroke', rgba(hsl2rgb(genome.hue1, genome.sat * 0.4, genome.lum * 0.5), 0.3));
+  path.setAttribute('stroke-width', '0.3');
+  pg.appendChild(path);
+  
+  g.appendChild(pg);
+}
+
+function drawCenter(g, type) {
+  var cg = el('g');
+  var size = genome.centerSize * 25 + 8;
+  
+  var center = el('circle');
+  center.setAttribute('cx', '0');
+  center.setAttribute('cy', '0');
+  center.setAttribute('r', size.toFixed(1));
+  center.setAttribute('fill', rgb(hsl2rgb(genome.hue3, genome.sat * 0.8, genome.lum * 0.9)));
+  cg.appendChild(center);
+  
+  // Stamens
+  var stamenCount = Math.round(genome.stamenCount);
+  for (var s = 0; s < stamenCount; s++) {
+    var sa = (s / stamenCount) * Math.PI * 2 + T * 0.1;
+    var sl = size * 0.8 + genome.stamenLen * 20;
+    var sx = Math.cos(sa) * sl;
+    var sy = Math.sin(sa) * sl;
+    
+    var stem = el('line');
+    stem.setAttribute('x1', (Math.cos(sa) * size * 0.5).toFixed(1));
+    stem.setAttribute('y1', (Math.sin(sa) * size * 0.5).toFixed(1));
+    stem.setAttribute('x2', sx.toFixed(1));
+    stem.setAttribute('y2', sy.toFixed(1));
+    stem.setAttribute('stroke', rgba(hsl2rgb(genome.hue3, genome.sat * 0.5, genome.lum * 1.2), 0.8));
+    stem.setAttribute('stroke-width', '1');
+    cg.appendChild(stem);
+    
+    var tip = el('circle');
+    tip.setAttribute('cx', sx.toFixed(1));
+    tip.setAttribute('cy', sy.toFixed(1));
+    tip.setAttribute('r', '2');
+    tip.setAttribute('fill', rgb(hsl2rgb(50, 0.9, 0.6)));
+    cg.appendChild(tip);
+  }
+  
+  cg.setAttribute('filter', 'url(#glow)');
+  g.appendChild(cg);
+}
+
+function drawCorona(g) {
+  var rings = Math.round(genome.coronaRings);
+  var baseLen = genome.coronaLength * 50;
+  
+  for (var ring = 0; ring < rings; ring++) {
+    var filaments = 30 + ring * 10;
+    var ringLen = baseLen * (1 - ring * 0.3);
+    var ringRadius = 12 + ring * 6;
+    
+    var rg = el('g');
+    for (var f = 0; f < filaments; f++) {
+      var angle = (f / filaments) * Math.PI * 2 + T * 0.1 * (ring % 2 ? 1 : -1);
+      var startX = Math.cos(angle) * ringRadius;
+      var startY = Math.sin(angle) * ringRadius;
+      var endX = Math.cos(angle) * (ringRadius + ringLen);
+      var endY = Math.sin(angle) * (ringRadius + ringLen);
+      
+      var fil = el('line');
+      fil.setAttribute('x1', startX.toFixed(1));
+      fil.setAttribute('y1', startY.toFixed(1));
+      fil.setAttribute('x2', endX.toFixed(1));
+      fil.setAttribute('y2', endY.toFixed(1));
+      
+      var filHue = (genome.hue1 + ring * 40 + f * 3) % 360;
+      fil.setAttribute('stroke', rgba(hsl2rgb(filHue, genome.sat * 0.9, genome.lum * 0.8), 0.7));
+      fil.setAttribute('stroke-width', '1');
+      rg.appendChild(fil);
+    }
+    rg.setAttribute('filter', 'url(#glow)');
+    g.appendChild(rg);
+  }
+}
+
+function drawLabellum(g) {
+  var size = genome.labelSize * 40 + 15;
+  var ruffle = genome.labelRuffle;
+  
+  var pts = [];
+  var segs = 60;
+  for (var i = 0; i <= segs; i++) {
+    var t = i / segs;
+    var angle = t * Math.PI * 2;
+    var r = size * (0.6 + 0.4 * Math.pow(Math.sin(angle * 1.5 + Math.PI / 2), 2));
+    r += Math.sin(angle * 8) * ruffle * 8;
+    
+    pts.push({
+      x: Math.cos(angle) * r,
+      y: Math.sin(angle) * r * 0.7 + size * 0.5
+    });
+  }
+  
+  var d = 'M ' + pts[0].x.toFixed(2) + ' ' + pts[0].y.toFixed(2);
+  for (var j = 1; j < pts.length; j++) {
+    d += ' L ' + pts[j].x.toFixed(2) + ' ' + pts[j].y.toFixed(2);
+  }
+  d += ' Z';
+  
+  var lip = el('path');
+  lip.setAttribute('d', d);
+  lip.setAttribute('fill', rgba(hsl2rgb(genome.hue3, genome.sat * 0.9, genome.lum * 0.7), 0.8));
+  lip.setAttribute('stroke', rgba(hsl2rgb(genome.hue3, genome.sat * 0.6, genome.lum * 0.5), 0.5));
+  lip.setAttribute('stroke-width', '0.5');
+  g.appendChild(lip);
+}
+
+function animate() {
+  renderFlower();
+  
+  if (Math.floor(T * 10) % 2 === 0) {
+    updateAIPanel();
+  }
+  
+  requestAnimationFrame(animate);
+}
+
+// Public API
+window.flowerEngine = {
+  update: function(v) { recordSlider(v, true); },
+  enterFinalState: function() {
+    isFinalState = true;
+    var svgEl = document.getElementById('flowerSVG');
+    if (svgEl) {
+      svgEl.setAttribute('viewBox', '0 0 500 600');
+    }
+  }
+};
+
+requestAnimationFrame(animate);
+recordSlider(50);
+
+})();
+
+render(0);
+</script>
+</body>
+</html>
